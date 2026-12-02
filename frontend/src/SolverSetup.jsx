@@ -262,6 +262,8 @@ function SideRow({ side, label, onEdit }) {
   );
 }
 
+const hasHolding = (side) => (side.kind === 'hand' ? (side.cards || []).filter(Boolean).length === 2 : (side.keys || []).length > 0);
+
 function EquityReadout({ oopSide, ipSide, board }) {
   const eq = useMemo(() => equityMatchup(oopSide, ipSide, board), [oopSide, ipSide, board]);
   const live = (board || []).filter(Boolean).length;
@@ -269,7 +271,11 @@ function EquityReadout({ oopSide, ipSide, board }) {
     return (
       <div className="sv-equity-card">
         <div className="sv-equity-head"><div className="sv-field-label">Equity</div></div>
-        <div className="sv-equity-empty">Nothing to run. All combos are blocked by the board or the opposing hand.</div>
+        <div className="sv-equity-empty">
+          {hasHolding(oopSide) && hasHolding(ipSide)
+            ? 'Nothing to run. All combos are blocked by the board or the opposing hand.'
+            : 'Set a hand or range for both players to see their equity.'}
+        </div>
       </div>
     );
   }
@@ -430,7 +436,6 @@ export function SetupView({ spot, setSpot, board, setBoard, oopSide, setOopSide,
   }
   const onDealBoard = () => setBoardDeal(true);
   const onClearBoardFrom = (i) => setBoard((prev) => prev.map((c, j) => (j >= i ? null : c)));
-  const hasHolding = (side) => side.kind === 'hand' ? (side.cards || []).filter(Boolean).length === 2 : (side.keys || []).length > 0;
   const ready = boardComplete && hasHolding(oopSide) && hasHolding(ipSide);
   const sizeCount = spot.betSizes.length + (spot.allIn ? 1 : 0);
   function usedForSide(which) {

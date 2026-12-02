@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useLibrary } from './LibraryContext.jsx';
-import { PlayingCard, EmptyCardSlot, SuitGlyph, SUIT_RED } from './Cards.jsx';
+import { PlayingCard, EmptyCardSlot, SuitGlyph, SUIT_RED, Chevron } from './Cards.jsx';
 
 export const SUIT_ORDER = ['s', 'h', 'c', 'd'];
 export const VALUE_ORDER = ['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
@@ -199,7 +199,7 @@ function PresetMenu({ groups, onPick }) {
   return (
     <div className="preset-menu-wrap" ref={ref}>
       <button type="button" className="preset-trigger" onClick={() => setOpen(o => !o)}>
-        Preset… <span className="preset-caret">▾</span>
+        Preset… <Chevron className="preset-caret" />
       </button>
       {open && (
         <div className="preset-menu">
@@ -232,7 +232,7 @@ function MyRangesMenu({ lib, onPick }) {
   return (
     <div className="preset-menu-wrap" ref={ref}>
       <button type="button" className="preset-trigger" onClick={() => setOpen(o => !o)}>
-        My ranges <span className="preset-caret">▾</span>
+        My ranges <Chevron className="preset-caret" />
       </button>
       {open && (
         <div className="preset-menu myranges-menu">
@@ -314,12 +314,9 @@ export function RangePicker({ initial, onCancel, onSave }) {
   }
 
   return (
-    <div className="picker picker-range">
-      <div className="picker-head">
-        <div>
-          <div className="picker-title">Select hand range</div>
-          <div className="picker-sub">{totalCombos} combos · {pct.toFixed(1)}% of all hands</div>
-        </div>
+    <div className="picker-range">
+      <div className="range-bar">
+        <div className="picker-sub">{totalCombos} combos · {pct.toFixed(1)}%<span className="range-bar-tail"> of all hands</span></div>
         <div className="range-presets">
           <PresetMenu groups={PRESET_GROUPS} onPick={applyPreset} />
           {lib.available && <MyRangesMenu lib={lib} onPick={(r) => setKeys(new Set(r.keys))} />}

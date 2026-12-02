@@ -644,6 +644,107 @@ describe('modal hoisting across views', () => {
   });
 });
 
+describe('account slot while the session loads', () => {
+  // a session call that stays open until the test lets it go
+  function heldSession(user) {
+    let release;
+    mockFetch({ '/api/auth/session': () => new Promise((res) => { release = () => res(ok({ user })); }) });
+    return () => act(async () => { release(); });
+  }
+
+  it('a returning account holds its place instead of showing Sign in first', async () => {
+    localStorage.setItem('pokerlab_signed_in_v1', '1');
+    const release = heldSession(USER);
+    renderApp();
+    expect(document.querySelector('.topbar-account .user-chip-pending')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+    await release();
+    expect(await findChip()).toBeInTheDocument();
+    expect(document.querySelector('.user-chip-pending')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  });
+
+  it('a first-time visitor gets Sign in straight away', async () => {
+    const release = heldSession(null);
+    renderApp();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(document.querySelector('.user-chip-pending')).toBeNull();
+    await release();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('gives the slot back to Sign in when the remembered session has ended', async () => {
+    localStorage.setItem('pokerlab_signed_in_v1', '1');
+    const release = heldSession(null);
+    renderApp();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+    await release();
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(document.querySelector('.user-chip-pending')).toBeNull();
+    expect(localStorage.getItem('pokerlab_signed_in_v1')).toBeNull();
+  });
+
+  it('holds the slot in the replayer and solver headers too', async () => {
+    localStorage.setItem('pokerlab_signed_in_v1', '1');
+    heldSession(USER);
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: 'Replayer' }));
+    expect(document.querySelector('.replayer-header-account .user-chip-pending')).not.toBeNull();
+    fireEvent.click(document.querySelector('.replayer-back'));
+    fireEvent.click(screen.getByRole('button', { name: 'Solver' }));
+    expect(document.querySelector('.sv-header-right .user-chip-pending')).not.toBeNull();
+  });
+});
+
+describe('calculator table fit', () => {
+  // jsdom lays nothing out: give the stage a wrapper width, a top offset and a window height
+  function layout({ wrap, top = 70, height }) {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function () {
+      return this.classList.contains('stage-wrap') ? wrap : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      return { top: this.classList.contains('stage-scaler') ? top : 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 };
+    });
+    vi.stubGlobal('innerHeight', height);
+  }
+  const stageSize = () => {
+    const el = document.querySelector('.stage-scaler');
+    return [parseInt(el.style.width, 10), parseInt(el.style.height, 10)];
+  };
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('stays full size when the window has room under it', () => {
+    layout({ wrap: 1392, height: 900 });
+    renderApp();
+    expect(stageSize()).toEqual([1080, 600]);
+  });
+
+  it('shrinks on a short window so the equity panel starts on screen', () => {
+    layout({ wrap: 1232, height: 720 });
+    renderApp();
+    expect(stageSize()).toEqual([900, 500]); // (720 - 70 - 150) / 600
+  });
+
+  it('stops shrinking at three quarters', () => {
+    layout({ wrap: 1232, height: 480 });
+    renderApp();
+    expect(stageSize()).toEqual([810, 450]);
+  });
+
+  it('a narrow window still wins when it asks for less', () => {
+    layout({ wrap: 708, height: 720 }); // 700 / 1080 is under the height fit
+    renderApp();
+    expect(stageSize()).toEqual([700, 388]);
+  });
+
+  it('the phone stage ignores the window height', () => {
+    layout({ wrap: 383, height: 500 });
+    renderApp();
+    expect(document.querySelector('.stage').className).toContain('compact');
+    expect(stageSize()).toEqual([375, 687]); // 375 / 500 of the 500x916 stage
+  });
+});
+
 describe('UserChip', () => {
   it('shows the name with an initial avatar, or an image avatar when set', async () => {
     mockFetch({ '/api/auth/session': ok({ user: USER }) });

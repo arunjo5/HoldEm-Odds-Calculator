@@ -201,6 +201,36 @@ describe('StatsView summary', () => {
   });
 });
 
+describe('StatsView chart axis', () => {
+  const row = (i, net) => ({ id: 'c' + i, name: 'PokerNow #' + i, createdAt: `2026-09-01T10:0${i}:00Z`, session: S1, stats: stat({ net }) });
+  const tickLabels = () => [...document.querySelectorAll('.st-chart svg g text')].map((t) => t.textContent);
+  async function chartOf(nets) {
+    mockFetch({ '/api/stats/hands': ok({ hands: nets.map((n, i) => row(i + 1, n)) }) });
+    renderStats();
+    await waitFor(() => expect(document.querySelector('.st-chart svg')).not.toBeNull());
+  }
+
+  it('labels the low, zero and high lines when they sit apart', async () => {
+    await chartOf([-2000, 4000]);
+    expect(tickLabels()).toEqual(['−$20.00', '$0.00', '+$20.00']);
+  });
+
+  it('drops a low label that would print on top of zero', async () => {
+    await chartOf([-25, 4000]);
+    expect(tickLabels()).toEqual(['$0.00', '+$39.75']);
+  });
+
+  it('drops a high label that would print on top of zero', async () => {
+    await chartOf([25, -4000]);
+    expect(tickLabels()).toEqual(['−$39.75', '$0.00']);
+  });
+
+  it('keeps the zero line alone when nothing was won or lost', async () => {
+    await chartOf([0, 0]);
+    expect(tickLabels()).toEqual(['$0.00']);
+  });
+});
+
 describe('StatsView loading', () => {
   it('follows nextCursor and counts the hands as they arrive', async () => {
     let release;

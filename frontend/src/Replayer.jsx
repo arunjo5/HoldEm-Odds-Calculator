@@ -958,7 +958,7 @@ export function ReplayerView({ initialHand, onExit, onSaveToHistory, onSetFavori
   if (!hand) {
     return (
       <div className="replayer">
-        <ReplayerHeader onExit={onExit} title="Hand Replayer" account={accountEl} />
+        <ReplayerHeader onExit={onExit} title="Hand Replayer" shortTitle="Replayer" account={accountEl} />
         <div className="replayer-builder-wrap">
           <HandBuilder onComplete={handleComplete} onCancel={onExit} />
         </div>
@@ -972,6 +972,7 @@ export function ReplayerView({ initialHand, onExit, onSaveToHistory, onSetFavori
       <ReplayerHeader
         onExit={onExit}
         title="Hand Replayer"
+        shortTitle="Replayer"
         account={accountEl}
         actions={
           <>
@@ -982,13 +983,25 @@ export function ReplayerView({ initialHand, onExit, onSaveToHistory, onSetFavori
               </svg>
               Share
             </button>
-            <button className="btn btn-ghost" onClick={() => { setHand(null); }}>New hand</button>
+            <button className="btn btn-ghost" onClick={() => { setHand(null); }}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 5v14" /><path d="M5 12h14" />
+              </svg>
+              New hand
+            </button>
             <button
               className={'btn ' + (favorited ? 'btn-primary' : 'btn-ghost')}
               onClick={toggleFavorite}
               title={favorited ? 'Remove from favorites' : 'Add to favorites'}
             >
-              {favorited ? '✓ Favorited' : 'Favorite'}
+              {favorited ? '✓ Favorited' : (
+                <>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                  </svg>
+                  Favorite
+                </>
+              )}
             </button>
           </>
         }
@@ -1023,21 +1036,25 @@ export function ReplayerView({ initialHand, onExit, onSaveToHistory, onSetFavori
 
 // actions and account render in separate containers so phones can wrap the
 // actions row while the account menu stays pinned on-screen
-function ReplayerHeader({ onExit, title, actions, account }) {
+function ReplayerHeader({ onExit, title, shortTitle, actions, account }) {
   return (
-    <div className="replayer-header">
-      <button className="btn btn-ghost replayer-back" onClick={onExit}>
+    <div className="view-header replayer-header">
+      <button className="btn btn-ghost view-back replayer-back" onClick={onExit}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>
-        Back
+        <span className="view-back-label">Back</span>
       </button>
       <span className="sv-header-sep" />
       <div className="brand-mark"><span className="accent">Poker</span>Lab</div>
       <span className="sv-mode-badge">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>
-        {title}
+        <span className="view-title">
+          <span className="view-title-long">{title}</span>
+          {/* phones get the short name so the bar stays on one line */}
+          <span className="view-title-short">{shortTitle || title}</span>
+        </span>
       </span>
       {actions && <div className="replayer-header-actions">{actions}</div>}
-      <div className="replayer-header-account">{account}</div>
+      <div className="view-header-end replayer-header-account">{account}</div>
     </div>
   );
 }

@@ -24,6 +24,14 @@ function renderRange(initial = []) {
 }
 
 describe('RangePicker', () => {
+  it('is a body for the seat picker, with no frame or title of its own', () => {
+    const { container } = renderRange(['AA']);
+    expect(container.querySelector('.picker')).toBeNull();
+    expect(container.querySelector('.picker-title')).toBeNull();
+    expect(container.querySelector('.picker-range > .range-bar .picker-sub')).not.toBeNull();
+    expect(container.querySelector('.range-bar .range-presets')).not.toBeNull();
+  });
+
   it('renders the 13x13 grid and the combo/percent readout for the initial range', () => {
     const { container } = renderRange(['AA', 'AKs']);
     expect(cellEls(container)).toHaveLength(169);
