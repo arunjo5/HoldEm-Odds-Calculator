@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Chevron } from './Cards.jsx';
 
 // picker in the app's menu style; closes on outside click or escape.
 // options: [{ value, label, count? }]
@@ -18,7 +19,7 @@ export function Menu({ value, options, onChange, label }) {
     <div className="st-menu-wrap" ref={ref}>
       <button type="button" className="btn st-menu-trigger" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(o => !o)}>
         <span className="st-menu-current">{current ? current.label : ''}</span>
-        <span className="st-menu-caret">▾</span>
+        <Chevron className="st-menu-caret" />
       </button>
       {open && (
         <div className="st-menu" role="listbox" aria-label={label}>

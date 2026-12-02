@@ -46,18 +46,18 @@ function restrictFor(side) {
 
 function Header({ onBack, theme, onToggleTheme, userMenu }) {
   return (
-    <div className="sv-header">
-      <button className="btn btn-ghost sv-back" onClick={onBack}>
+    <div className="view-header sv-header">
+      <button className="btn btn-ghost view-back sv-back" onClick={onBack}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
-        Back
+        <span className="view-back-label">Back</span>
       </button>
       <span className="sv-header-sep" />
       <div className="brand-mark"><span className="accent">Poker</span>Lab</div>
       <span className="sv-mode-badge">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="M7 14l3-4 3 2 4-6" /></svg>
-        Solver
+        <span className="view-title">Solver</span>
       </span>
-      <div className="sv-header-right">
+      <div className="view-header-end sv-header-right">
         <button className="icon-btn" onClick={onToggleTheme} aria-label="Toggle theme" title="Toggle theme"><ThemeIcon theme={theme} /></button>
         {userMenu}
       </div>
@@ -189,7 +189,8 @@ export function SolverView({ onExit, theme, onToggleTheme, userMenu }) {
     return lib.saveSolve(name, { board, oopSide, ipSide, spot, ...(ex ? { exploit } : {}) }, {
       exploit: meta.exploitPctPot, evOOP: meta.evOOP, evIP: meta.evIP, iterations: meta.iterations, sizes: meta.sizeCount,
       oopCombos: combosFromKeys(oopKeys), ipCombos: combosFromKeys(ipKeys),
-      ...(ex ? { villain: { seat: ex.villain, name: exploitLabel(exploit), gain: spot.pot > 0 ? (ex.ev.exploit - ex.ev.gtoVsModel) / spot.pot * 100 : 0 } } : {}),
+      // the server takes a villain name of up to 60 characters
+      ...(ex ? { villain: { seat: ex.villain, name: exploitLabel(exploit).slice(0, 60), gain: spot.pot > 0 ? (ex.ev.exploit - ex.ev.gtoVsModel) / spot.pot * 100 : 0 } } : {}),
     });
   }
 

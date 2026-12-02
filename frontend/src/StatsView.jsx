@@ -62,7 +62,8 @@ function NetChart({ points, cents }) {
   const y = (v) => PAD.t + (1 - (v - minY) / (maxY - minY || 1)) * (H - PAD.t - PAD.b);
   const d = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.cum).toFixed(1)}`).join(' ');
   const last = points[n - 1];
-  const ticks = [...new Set([minY, 0, maxY])];
+  // an end tick that lands on the zero line would print its label over "0"
+  const ticks = [...new Set([minY, 0, maxY])].filter((t) => t === 0 || Math.abs(y(t) - y(0)) >= 14);
 
   function onMove(e) {
     const rect = svgRef.current.getBoundingClientRect();

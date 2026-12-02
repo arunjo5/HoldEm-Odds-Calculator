@@ -660,6 +660,28 @@ describe('ReplayerHeader layout', () => {
     expect(within(actions).getByRole('button', { name: 'Favorite' })).toBeInTheDocument();
   });
 
+  it('every action carries an icon until the hand is favorited', async () => {
+    show(HAND);
+    const actions = document.querySelector('.replayer-header-actions');
+    within(actions).getAllByRole('button').forEach((btn) => expect(btn.querySelector('svg')).not.toBeNull());
+    await act(async () => { fireEvent.click(within(actions).getByRole('button', { name: 'Favorite' })); });
+    expect(within(actions).getByRole('button', { name: '✓ Favorited' }).querySelector('svg')).toBeNull();
+  });
+
+  it('carries the full title and the short one phones show', () => {
+    show(HAND);
+    const badge = document.querySelector('.sv-mode-badge');
+    expect(badge.querySelector('.view-title-long').textContent).toBe('Hand Replayer');
+    expect(badge.querySelector('.view-title-short').textContent).toBe('Replayer');
+  });
+
+  it('Back keeps its name when phones hide the label', () => {
+    show(HAND);
+    const back = document.querySelector('.replayer-back');
+    expect(back.querySelector('.view-back-label').textContent).toBe('Back');
+    expect(back).not.toHaveAttribute('aria-label'); // the label span is the name; the transport owns aria-label="Back"
+  });
+
   it('the builder header omits the actions cluster but keeps the account cluster', () => {
     show(undefined);
     expect(document.querySelector('.replayer-header-actions')).toBeNull();

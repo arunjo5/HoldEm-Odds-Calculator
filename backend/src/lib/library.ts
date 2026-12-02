@@ -66,7 +66,23 @@ export function validSolveConfig(config: unknown): boolean {
   )
 }
 
+// exploit solves record who the villain was and what the line gained
+function validVillain(villain: unknown): boolean {
+  if (!villain || typeof villain !== 'object' || Array.isArray(villain)) return false
+  const { seat, name, gain, ...rest } = villain as Record<string, unknown>
+  return (
+    Object.keys(rest).length === 0 &&
+    (seat === 'OOP' || seat === 'IP') &&
+    typeof name === 'string' && name.length > 0 && name.length <= MAX_NAME &&
+    typeof gain === 'number' && Number.isFinite(gain)
+  )
+}
+
+// flat numbers and strings; villain is the one nested block
 export function validSummary(summary: unknown): boolean {
   if (!summary || typeof summary !== 'object' || Array.isArray(summary)) return false
-  return JSON.stringify(summary).length <= 1024 && Object.values(summary as object).every((v) => typeof v === 'number' || typeof v === 'string')
+  if (JSON.stringify(summary).length > 1024) return false
+  return Object.entries(summary as object).every(
+    ([k, v]) => typeof v === 'number' || typeof v === 'string' || (k === 'villain' && validVillain(v))
+  )
 }

@@ -192,6 +192,21 @@ describe('solves POST validation', () => {
     expect((await POST(req({ ...valid, summary: {} }) as never)).status).toBe(200)
   })
 
+  it('takes an exploit summary with its villain block, and stores it as sent', async () => {
+    const summary = { ...SUMMARY, villain: { seat: 'IP', name: 'custom villain', gain: 3.4 } }
+    expect((await POST(req({ ...valid, summary }) as never)).status).toBe(200)
+    expect(createData().summary).toEqual(summary)
+  })
+
+  it('400 Invalid summary for a malformed villain block', async () => {
+    for (const villain of [null, [], { seat: 'BTN', name: 'tess', gain: 1 }, { seat: 'IP', name: '', gain: 1 }, { seat: 'IP', name: 'tess', gain: '1' }]) {
+      const res = await POST(req({ ...valid, summary: { ...SUMMARY, villain } }) as never)
+      expect(res.status).toBe(400)
+      expect((await res.json()).error).toBe('Invalid summary')
+    }
+    expect(create).not.toHaveBeenCalled()
+  })
+
   it('checks name, then config, then summary', async () => {
     expect((await (await POST(req({ name: '', config: null, summary: null }) as never)).json()).error).toBe('Invalid name')
     expect((await (await POST(req({ ...valid, config: null, summary: null }) as never)).json()).error).toBe('Invalid solve')

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import * as PokerEngine from './pokerEngine.js';
-import { PlayingCard, EmptyCardSlot, SuitGlyph, SUIT_GLYPH, SUIT_RED, BoardStrip, ThemeIcon } from './Cards.jsx';
+import { PlayingCard, EmptyCardSlot, SuitGlyph, SUIT_GLYPH, SUIT_RED, BoardStrip, ThemeIcon, Chevron } from './Cards.jsx';
 import { CardPicker, RangePicker, SUIT_ORDER, VALUE_ORDER } from './Pickers.jsx';
 import { PlayerSeat } from './Seat.jsx';
 import { useAuth } from './AuthContext.jsx';
@@ -131,7 +131,7 @@ export default function App() {
   const [calculating, setCalculating] = useState(false);
   const calcVersion = useRef(0);
   const inFlightWorkersRef = useRef([]);
-  const { user, loading: authLoading, signIn, signOut, plan, refreshPlan, startCheckout, openPortal, plansNonce } = useAuth();
+  const { user, loading: authLoading, wasSignedIn, signIn, signOut, plan, refreshPlan, startCheckout, openPortal, plansNonce } = useAuth();
   const [saving, setSaving] = useState(false);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [saveError, setSaveError] = useState(null);
@@ -926,6 +926,8 @@ export default function App() {
       Sign in
     </button>
   );
+  // a returning account holds its slot while the session loads, so "Sign in" doesn't flash first
+  const accountPending = authLoading && wasSignedIn;
   const accountMenuFor = (ctx) => user ? (
     <UserChip
       user={user}
@@ -938,7 +940,7 @@ export default function App() {
       onOpenStats={ctx !== 'solver' ? () => { setShowHistory(false); setView('stats'); } : undefined}
       onManage={billingOn && ctx !== 'solver' ? async () => { const res = await openPortal(); if (res && res.error) flashNotice(res.error); } : undefined}
     />
-  ) : signInEl;
+  ) : accountPending ? <span className="user-chip-pending" aria-hidden="true" /> : signInEl;
   const themeToggleEl = (
     <button className="icon-btn" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} aria-label="Toggle theme" title="Toggle theme">
       <ThemeIcon theme={theme} />
@@ -1279,7 +1281,7 @@ function UserChip({ user, plan, onSignOut, onOpenHistory, onOpenShare, onOpenUpl
       <button className="user-chip" onClick={() => setOpen(o => !o)}>
         {avatar}
         <span className="user-chip-name">{user.name || user.email}</span>
-        <span className="user-chip-caret">▾</span>
+        <Chevron className="user-chip-caret" />
       </button>
       {open && (
         <div className="user-menu">
@@ -1431,6 +1433,11 @@ function toHistoryItem(s) {
   };
 }
 
+// height left under the table for the top of the equity panel, and how far
+// the table may shrink to make that room
+const STAGE_PEEK = 150;
+const STAGE_MIN_SCALE = 0.75;
+
 function StageScaler({ children }) {
   const ref = useRef(null);
   const [scale, setScale] = useState(1);
@@ -1442,7 +1449,15 @@ function StageScaler({ children }) {
       const wrapW = el.parentElement.clientWidth - 8;
       const c = wrapW > 0 && wrapW < 600;
       const S = c ? CALC_STAGE_COMPACT : CALC_STAGE;
-      const s = Math.min(wrapW / S.w, 1);
+      let s = Math.min(wrapW / S.w, 1);
+      // short laptop windows: shrink the table so the equity panel starts on screen
+      if (!c) {
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        // layout height: unlike innerHeight it holds still when a touch browser hides its toolbar
+        const vh = document.documentElement.clientHeight || window.innerHeight;
+        const fit = (vh - top - STAGE_PEEK) / S.h;
+        s = Math.min(s, Math.max(fit, STAGE_MIN_SCALE));
+      }
       setCompact(c);
       setScale(s > 0 ? s : 1);
     }
@@ -1580,7 +1595,8 @@ function ResultsPanel({ players, playerNames, results, boardLen, validBoard, pot
   function describe(p) {
     if (!p) return null;
     if (p.kind === 'hand') return p.hand.map(c => (c.v === 'T' ? '10' : c.v) + SUIT_GLYPH[c.s]).join(' ');
-    if (p.kind === 'range') return `Range · ${p.range.length} hands`;
+    // phones drop the prefix so the row fits
+    if (p.kind === 'range') return <><span className="holding-pre">Range · </span>{p.range.length} hands</>;
   }
 
   return (
@@ -1626,7 +1642,7 @@ function ResultsPanel({ players, playerNames, results, boardLen, validBoard, pot
                     <td>
                       <div className="player-cell">
                         <span className="player-dot" style={{ background: !useColor ? 'var(--text-faint)' : (beatsPotOdds ? 'var(--green)' : 'var(--gold)') }} />
-                        {nameOf(i)}
+                        <span className="player-name">{nameOf(i)}</span>
                       </div>
                     </td>
                     <td style={{ color: 'var(--text-dim)' }}>{describe(p)}</td>

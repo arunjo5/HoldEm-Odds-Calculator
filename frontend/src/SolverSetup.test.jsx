@@ -170,7 +170,7 @@ describe('SidePickerModal', () => {
   it('range tab saves keys and the row shows combo count and percentage', () => {
     render(<Harness />);
     fireEvent.click(within(sideRow(0)).getByRole('button', { name: 'Range' }));
-    expect(screen.getByText('Select hand range')).toBeInTheDocument();
+    expect(document.querySelector('.rg-grid')).not.toBeNull();
     fireEvent.mouseDown(screen.getByText('AA'));
     fireEvent.click(screen.getByRole('button', { name: 'Save range' }));
     expect(document.querySelector('.picker-overlay')).toBeNull();
@@ -184,7 +184,7 @@ describe('SidePickerModal', () => {
     const tabs = document.querySelectorAll('.picker-mode .picker-tab');
     fireEvent.click(tabs[1]);
     expect(document.querySelector('.picker-overlay')).not.toBeNull();
-    expect(screen.getByText('Select hand range')).toBeInTheDocument();
+    expect(document.querySelector('.rg-grid')).not.toBeNull();
     fireEvent.click(tabs[0]);
     expect(document.querySelector('.picker-overlay')).not.toBeNull();
     expect(document.querySelector('.picker-sub').textContent).toBe('0 / 2 cards selected');
@@ -198,7 +198,7 @@ describe('SidePickerModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(document.querySelector('.picker-overlay')).toBeNull();
     fireEvent.click(within(sideRow(0)).getByRole('button', { name: 'Range' }));
-    expect(screen.getByText('Select hand range')).toBeInTheDocument();
+    expect(document.querySelector('.rg-grid')).not.toBeNull();
   });
 });
 
@@ -294,7 +294,16 @@ describe('EquityReadout', () => {
     render(<Harness board={FULL_BOARD}
       oopSide={{ kind: 'hand', cards: [c('2', 's'), c('7', 'h')] }}
       ipSide={{ kind: 'hand', cards: [c('K', 'h'), c('K', 'd')] }} />);
-    expect(document.querySelector('.sv-equity-empty')).not.toBeNull();
+    expect(document.querySelector('.sv-equity-empty').textContent).toBe('Nothing to run. All combos are blocked by the board or the opposing hand.');
     expect(document.querySelector('.sv-equity-table')).toBeNull();
+  });
+
+  it('asks for both holdings, not "blocked", before they are set', () => {
+    const { unmount } = render(<Harness />);
+    expect(document.querySelector('.sv-equity-empty').textContent).toBe('Set a hand or range for both players to see their equity.');
+    unmount();
+    // one side set is still not a matchup
+    render(<Harness board={FULL_BOARD} oopSide={{ kind: 'range', keys: ['AA'] }} />);
+    expect(document.querySelector('.sv-equity-empty').textContent).toBe('Set a hand or range for both players to see their equity.');
   });
 });

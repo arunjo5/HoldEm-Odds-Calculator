@@ -24,6 +24,18 @@ function writePlanCache(p) {
     localStorage.setItem(PLAN_CACHE_KEY, JSON.stringify({ plan: p.plan, interval: p.interval, billingEnabled: p.billingEnabled, saveCap: p.saveCap, limits: p.limits }));
   } catch { /* storage blocked */ }
 }
+// set while this device has a signed-in session, so the next load can hold the
+// account slot instead of showing "Sign in" until the session call returns
+const SIGNED_IN_KEY = 'pokerlab_signed_in_v1';
+function readSignedIn() {
+  try { return localStorage.getItem(SIGNED_IN_KEY) === '1'; } catch { return false; }
+}
+function writeSignedIn(on) {
+  try {
+    if (on) localStorage.setItem(SIGNED_IN_KEY, '1');
+    else localStorage.removeItem(SIGNED_IN_KEY);
+  } catch { /* storage blocked */ }
+}
 // survives the full-page google redirect so checkout resumes after sign-in
 const CHECKOUT_KEY = 'pokerlab_checkout_intent';
 
@@ -36,6 +48,7 @@ async function getCsrfToken() {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [wasSignedIn] = useState(readSignedIn);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalBusy, setModalBusy] = useState(false);
   const [modalError, setModalError] = useState(null);
@@ -53,8 +66,10 @@ export function AuthProvider({ children }) {
       const r = await fetch('/api/auth/session', { credentials: 'include' });
       if (!r.ok) { setUser(null); return null; }
       const data = await r.json();
-      setUser(data?.user ?? null);
-      return data?.user ?? null;
+      const u = data?.user ?? null;
+      setUser(u);
+      writeSignedIn(!!u);
+      return u;
     } catch {
       setUser(null);
       return null;
@@ -252,12 +267,13 @@ export function AuthProvider({ children }) {
       // Always drop the local user, then re-sync from the server so the UI
       // reflects the (now signed-out) session even if the cookie lingered.
       setUser(null);
+      writeSignedIn(false);
       refresh();
     }
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signOut, refresh, plan, refreshPlan, startCheckout, openPortal, openPlans, plansNonce }}>
+    <AuthContext.Provider value={{ user, loading, wasSignedIn, signIn, signOut, refresh, plan, refreshPlan, startCheckout, openPortal, openPlans, plansNonce }}>
       {children}
       <AuthModal
         open={modalOpen}

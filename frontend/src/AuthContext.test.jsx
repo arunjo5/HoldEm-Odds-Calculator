@@ -76,6 +76,61 @@ describe('AuthContext session bootstrap', () => {
   });
 });
 
+describe('signed-in hint', () => {
+  const KEY = 'pokerlab_signed_in_v1';
+  function Was() {
+    const { wasSignedIn } = useAuth();
+    return <div data-testid="was">{String(wasSignedIn)}</div>;
+  }
+  beforeEach(() => { localStorage.clear(); });
+
+  it('is stored once the session comes back with a user', async () => {
+    mockFetch({ '/api/auth/session': ok({ user: { name: 'Arun' } }) });
+    renderAuth();
+    await waitFor(() => expect(state()).toBe('Arun'));
+    expect(localStorage.getItem(KEY)).toBe('1');
+  });
+
+  it('is dropped when the session comes back signed out', async () => {
+    localStorage.setItem(KEY, '1');
+    renderAuth();
+    await waitFor(() => expect(state()).toBe('none'));
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('is left alone when the session call fails', async () => {
+    localStorage.setItem(KEY, '1');
+    mockFetch({ '/api/auth/session': fail(500) });
+    renderAuth();
+    await waitFor(() => expect(state()).toBe('none'));
+    expect(localStorage.getItem(KEY)).toBe('1');
+  });
+
+  it('is dropped on sign out', async () => {
+    let authed = true;
+    mockFetch({
+      '/api/auth/signout': () => { authed = false; return ok({}); },
+      '/api/auth/session': () => ok({ user: authed ? { name: 'Arun' } : null }),
+    });
+    renderAuth();
+    await waitFor(() => expect(localStorage.getItem(KEY)).toBe('1'));
+    fireEvent.click(screen.getByText('do-signout'));
+    await waitFor(() => expect(state()).toBe('none'));
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('wasSignedIn is the hint as it stood when the page loaded', async () => {
+    localStorage.setItem(KEY, '1');
+    const { unmount } = render(<AuthProvider><Probe /><Was /></AuthProvider>);
+    expect(screen.getByTestId('was').textContent).toBe('true');
+    await waitFor(() => expect(state()).toBe('none')); // the default session is signed out, which clears it
+    expect(screen.getByTestId('was').textContent).toBe('true');
+    unmount();
+    render(<AuthProvider><Probe /><Was /></AuthProvider>);
+    expect(screen.getByTestId('was').textContent).toBe('false');
+  });
+});
+
 describe('AuthModal providers', () => {
   it('shows Google button when providers include google (credentials filtered)', async () => {
     mockFetch({ '/api/auth/providers': ok({ google: {}, credentials: {} }) });

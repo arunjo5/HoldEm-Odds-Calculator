@@ -306,3 +306,50 @@ describe('validSummary', () => {
     expect(validSummary(ofLength(1025))).toBe(false)
   })
 })
+
+describe('validSummary villain', () => {
+  // what the solver sends for an exploit solve
+  const exploit = (villain: unknown) => ({
+    exploit: 0.19, evOOP: 4.2, evIP: 5.8, iterations: 256, sizes: 3, oopCombos: 120, ipCombos: 98, villain,
+  })
+  const villain = (patch: Record<string, unknown> = {}) => ({ seat: 'IP', name: 'custom villain', gain: 3.4, ...patch })
+
+  it('accepts an exploit summary for either seat', () => {
+    expect(validSummary(exploit(villain()))).toBe(true)
+    expect(validSummary(exploit(villain({ seat: 'OOP', name: 'tess', gain: -0.5 })))).toBe(true)
+    expect(validSummary(exploit(villain({ gain: 0 })))).toBe(true)
+  })
+
+  it('rejects a villain that is not a plain object', () => {
+    for (const v of [null, true, [], ['IP'], [villain()]]) expect(validSummary(exploit(v))).toBe(false)
+  })
+
+  it('rejects a seat other than OOP or IP', () => {
+    for (const seat of [undefined, null, '', 'ip', 'BTN', 0, 1]) expect(validSummary(exploit(villain({ seat })))).toBe(false)
+  })
+
+  it('wants a name of 1 to MAX_NAME characters', () => {
+    for (const name of [undefined, null, '', 42, ['tess']]) expect(validSummary(exploit(villain({ name })))).toBe(false)
+    expect(validSummary(exploit(villain({ name: 'x'.repeat(MAX_NAME) })))).toBe(true)
+    expect(validSummary(exploit(villain({ name: 'x'.repeat(MAX_NAME + 1) })))).toBe(false)
+  })
+
+  it('wants a finite gain', () => {
+    for (const gain of [undefined, null, '3.4', NaN, Infinity, -Infinity]) expect(validSummary(exploit(villain({ gain })))).toBe(false)
+  })
+
+  it('rejects extra keys inside the villain', () => {
+    expect(validSummary(exploit(villain({ note: 'calls too wide' })))).toBe(false)
+    expect(validSummary(exploit(villain({ model: { fold: 0.7 } })))).toBe(false)
+  })
+
+  it('lets no other key nest', () => {
+    expect(validSummary({ ev: 1, hero: villain() })).toBe(false)
+  })
+
+  it('counts the villain toward the 1024-character cap', () => {
+    const base = { a: 'x'.repeat(1000) }
+    expect(validSummary(base)).toBe(true)
+    expect(validSummary({ ...base, villain: villain() })).toBe(false)
+  })
+})
